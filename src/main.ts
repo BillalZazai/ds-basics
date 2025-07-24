@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import type { Node, Link } from "./Graph";
 import { Graph } from "./Graph";
 import { ContextMenu } from "./ContextMenu";
-
+import { addNodeConfigToD3, addArrowSVGToD3, addLinkConfigToD3 } from "./D3Utils";
 // Hide menu when clicking elsewhere
 window.addEventListener("click", () => contextMenu.hideContextMenu());
 
@@ -21,10 +21,10 @@ console.log(graph.removeEdge("2", "3"));
 console.log(graph.toString());
 console.log(graph.convertEdgesToLinks());
 
-const contextMenu = new ContextMenu (graph);
+const contextMenu = new ContextMenu(graph);
 contextMenu.init()
 /**
- * Beginning of D3 logicß
+ * Beginning of D3 logic
  */
 const d3GraphSvg = d3
   .select("#d3Graph")
@@ -34,17 +34,29 @@ const d3GraphSvg = d3
 /**
  * Defining arrow head SVG
  */
-d3GraphSvg
-  .append("defs")
-  .append("marker")
-  .attr("id", "triangle") // ID to reference in links
-  .attr("viewBox", "0 0 10 10") // ViewBox for the triangle
-  .attr("refX", 10) // Position to align the triangle
-  .attr("refY", 5)
-  .attr("orient", "auto") // Auto-align the triangle with the path
-  .append("path")
-  .attr("d", "M 0 0 L 10 5 L 0 10 Z") // Simple triangle shape
-  .attr("fill", "#FFF"); // Color of the triangle
+addArrowSVGToD3(d3GraphSvg);
+
+/**
+ * Node configuration
+*/
+const nodes: Node[] = graph.getNodes();
+const d3NodesConfig = addNodeConfigToD3(nodes, d3GraphSvg);
+d3NodesConfig.on("contextmenu", (event: any, data: Node) => {
+  if (event.shiftKey) {
+    event.preventDefault();
+    console.log(`Shift + Right Click`);
+    console.log(event);
+    console.log(data);
+    contextMenu.setCurrentContextNode(data);
+    contextMenu.showContextMenu(event);
+  }
+});
+
+/**
+ * Link configuration
+ */
+const links = graph.convertEdgesToLinks();
+const d3LinksConfig = addLinkConfigToD3(links, d3GraphSvg)
 
 /**
  * Drag functions
@@ -71,65 +83,16 @@ function dragended(event: any): void {
 }
 
 /**
- * Node configuration
+ * Add drag behaviour
  */
-const nodes = graph.getNodes();
-const d3NodesConfig = d3GraphSvg
-  .append("g")
-  .attr("stroke-width", 1.5)
-  .selectAll("g ")
-  .data(nodes)
-  .join("g")
-  .on("contextmenu", (event: any, data: Node) => {
-    if (event.shiftKey) {
-      event.preventDefault();
-      console.log(`Shift + Right Click`);
-      console.log(event);
-      console.log(data);
-      contextMenu.setCurrentContextNode(data);
-      contextMenu.showContextMenu(event);
-    }
-  });
-/**
- * Add drag behabiour
- */
-(d3NodesConfig as d3.Selection<SVGGElement, Node, SVGGElement, unknown>).call(
+d3NodesConfig.call(
   d3
     .drag<SVGGElement, Node>()
     .on("start", dragstarted)
     .on("drag", dragged)
     .on("end", dragended)
-); //hmmm? there has to be a better way? Look into this if critical
+);
 
-// Append circles to the group
-d3NodesConfig
-  .append("circle")
-  .attr("r", 15)
-  .attr("stroke", (nodeData: Node) => nodeData.color)
-  .attr("fill", (nodeData: Node) => nodeData.color);
-// Append text to the group
-d3NodesConfig
-  .append("text")
-  .attr("dy", "0.31em") // Center the text vertically
-  .attr("text-anchor", "middle") // Center the text horizontally
-  .text((nodeData: Node) => nodeData.id) // Display the node's ID
-  .attr("fill", "white")
-  .attr("font-size", "16px")
-  .attr("font-weight", "bold");
-/**
- * Link configuration
- */
-const links = graph.convertEdgesToLinks();
-const d3LinksConfig = d3GraphSvg
-  .append("g")
-  .attr("stroke-opacity", 0.8)
-  .attr("marker-end", "arrow")
-  .selectAll("line")
-  .data(links)
-  .join("line")
-  .attr("stroke-width", 5)
-  .attr("stroke", (linkData: Link) => linkData.color || "white")
-  .attr("marker-end", "url(#triangle)");
 /**
  * Simlation Config
  */

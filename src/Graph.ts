@@ -41,6 +41,26 @@ export class Graph {
       this.graph.set(node.id, []);
     }
   }
+
+  /**
+   * 
+   * @param id 
+   * @param color 
+   * @param size 
+   * @returns takes an ID and wraps it in a Node Type
+   */
+  nodeWrapper(id: string, color="#FF2ECC", size= 3): Node {
+    return { id, color, size };
+  }
+  /**
+   * 
+   * @returns Generates the a node with an id that size of nodes for next iteration
+   */
+  generateNextNode():Node { 
+    const currentSize = this.nodes.size
+    return this.nodeWrapper(`${currentSize+1}`); 
+  }
+
   /**
    * removes node from graph
    * @param nodeId

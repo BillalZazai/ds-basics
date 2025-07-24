@@ -13,6 +13,8 @@ export class ContextMenu {
         console.log("The data for this circle is: " + data);
         console.log(this.currentContextMenuNode);
         console.log(this.graph);
+        const newNode: Node = this.graph.generateNextNode() 
+        this.graph.addNode(newNode)
         this.hideContextMenu();
       },
     },
