@@ -13,9 +13,17 @@ export class ContextMenu {
         console.log("The data for this circle is: " + data);
         console.log(this.currentContextMenuNode);
         console.log(this.graph);
-        const newNode: Node = this.graph.generateNextNode() 
+        const newNode: Node = this.graph.generateNextNode()     
         this.graph.addNode(newNode)
+        if (this.currentContextMenuNode) {
+          this.graph.addEdge(this.currentContextMenuNode, newNode, Math.random() * 100, "white")
+
+        }
+        console.log(this.graph)
         this.hideContextMenu();
+        if (this.updateGraphCallback) {
+          this.updateGraphCallback();
+        }
       },
     },
     {
@@ -26,6 +34,9 @@ export class ContextMenu {
         console.log(this.currentContextMenuNode);
         console.log(this.graph);
         this.hideContextMenu();
+        if (this.updateGraphCallback) {
+          this.updateGraphCallback();
+        }
       },
     },
   ];
@@ -69,6 +80,14 @@ export class ContextMenu {
       //contextMenu.currentNode = null;
     }
   }
+
+
+  updateGraphCallback: (() => void) | null = null;
+
+  setUpdateGraphCallback(callback: () => void) {
+    this.updateGraphCallback = callback;
+  }
+
   init() {
     //TODO: add a fail safe check to see if the elements .context-menu or .context-menu-list have been added to html
     document

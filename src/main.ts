@@ -15,14 +15,15 @@ const graph = new Graph();
 graph.generateBasicGraph();
 console.log(graph.toString());
 console.log(graph.convertEdgesToLinks());
-console.log(graph.removeEdge("1", "2"));
-console.log(graph.removeEdge("2", "3"));
+// console.log(graph.removeEdge("1", "2"));
+// console.log(graph.removeEdge("2", "3"));
 //graph.removeNode("2")
 console.log(graph.toString());
 console.log(graph.convertEdgesToLinks());
 
 const contextMenu = new ContextMenu(graph);
 contextMenu.init()
+contextMenu.setUpdateGraphCallback(updateGraph)
 /**
  * Beginning of D3 logic
  */
@@ -42,14 +43,11 @@ addArrowSVGToD3(d3GraphSvg);
 const nodes: Node[] = graph.getNodes();
 const d3NodesConfig = addNodeConfigToD3(nodes, d3GraphSvg);
 d3NodesConfig.on("contextmenu", (event: any, data: Node) => {
-  if (event.shiftKey) {
     event.preventDefault();
-    console.log(`Shift + Right Click`);
     console.log(event);
     console.log(data);
     contextMenu.setCurrentContextNode(data);
     contextMenu.showContextMenu(event);
-  }
 });
 
 /**
@@ -92,6 +90,19 @@ d3NodesConfig.call(
     .on("drag", dragged)
     .on("end", dragended)
 );
+/**
+ * Updates D3 simulation
+ */
+function updateGraph() {
+  const nodes = graph.getNodes();
+  const links = graph.convertEdgesToLinks();
+
+  simulation.nodes(nodes);
+  (simulation.force("link") as d3.ForceLink<Node, Link>).links(links);
+  simulation.alpha(1).restart();
+}
+
+
 
 /**
  * Simlation Config
