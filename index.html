@@ -13,15 +13,8 @@
 </head>
 
 <body>
-  <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/index.ts"></script>
   <div id="app" class="w-screen h-screen flex flex-col justify-center items-center">
-    <div id="context-menu"
-      class="hidden absolute z-50 bg-white border border-gray-200 rounded-md shadow-lg min-w-[160px]">
-      <!-- Will dynamically add items to context menu-->
-      <ul id="context-menu-list" class="text-sm text-[#00272B]">
-
-      </ul>
-    </div>
 
     <h1 class="pixelText text-center text-6xl text-white p-6">
       DS-Basi<span class="text-7xl text-[#FF2ECC]">X</span>
@@ -34,8 +27,8 @@
       <kbd class="kbd">🖱️</kbd>
     </div>
     <div id="appContent" class="size-10/12 self-center">
-      <svg id="d3Graph" class="w-full h-full">
-      </svg>
+      <div id="sigmaContainer" class="w-full h-full">
+      </div>
     </div>
   </div>
 </body>

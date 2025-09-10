@@ -18,6 +18,8 @@
   "dependencies": {
     "@types/d3": "^7.4.3",
     "d3": "^7.9.0",
-    "daisyui": "^5.0.47"
+    "daisyui": "^5.0.47",
+    "graphology": "^0.26.0",
+    "sigma": "^3.0.2"
   }
 }
