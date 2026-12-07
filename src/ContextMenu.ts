@@ -20,6 +20,9 @@ export class ContextMenu {
           this.onGraphChange();
         }
         this.hideContextMenu();
+        if (this.updateGraphCallback) {
+          this.updateGraphCallback();
+        }
       },
     },
     {
@@ -30,6 +33,9 @@ export class ContextMenu {
           this.onGraphChange();
         }
         this.hideContextMenu();
+        if (this.updateGraphCallback) {
+          this.updateGraphCallback();
+        }
       },
     },
   ];
@@ -76,6 +82,14 @@ export class ContextMenu {
       this.resetCurrentContextNode();
     }
   }
+
+
+  updateGraphCallback: (() => void) | null = null;
+
+  setUpdateGraphCallback(callback: () => void) {
+    this.updateGraphCallback = callback;
+  }
+
   init() {
     //TODO: add a fail safe check to see if the elements .context-menu or .context-menu-list have been added to html
     document

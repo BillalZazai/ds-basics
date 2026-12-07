@@ -41,6 +41,32 @@ export class Graph {
       this.graph.set(node.id, []);
     }
   }
+
+  /**
+   * 
+   * @param id 
+   * @param color 
+   * @param size 
+   * @returns takes an ID and wraps it in a Node Type
+   */
+  nodeWrapper(id: string, color = "#FF2ECC", size = 3): Node {
+    return {
+      id, color, size,
+     x: Math.random() * 200 - 100,
+      y: Math.random() * 200 - 100,
+      fx: null,
+      fy: null
+    };
+  }
+  /**
+   * 
+   * @returns Generates the a node with an id that size of nodes for next iteration
+   */
+  generateNextNode(): Node {
+    const currentSize = this.nodes.size
+    return this.nodeWrapper(`${currentSize + 1}`);
+  }
+
   /**
    * Returns the smallest numeric id (as a string) not already used by a node
    */
@@ -116,7 +142,7 @@ export class Graph {
       if (indexOfNode > -1) {
         nodeAEdges.splice(indexOfNode, 1);
         return true
-      }      
+      }
     }
     return false
   }

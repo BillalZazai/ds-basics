@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import type { Node, Link } from "./Graph";
 import { Graph } from "./Graph";
 import { ContextMenu } from "./ContextMenu";
-
+import { addNodeConfigToD3, addArrowSVGToD3, addLinkConfigToD3 } from "./D3Utils";
 // Hide menu when clicking elsewhere
 window.addEventListener("click", () => contextMenu.hideContextMenu());
 
@@ -15,8 +15,8 @@ const graph = new Graph();
 graph.generateBasicGraph();
 console.log(graph.toString());
 console.log(graph.convertEdgesToLinks());
-console.log(graph.removeEdge("1", "2"));
-console.log(graph.removeEdge("2", "3"));
+// console.log(graph.removeEdge("1", "2"));
+// console.log(graph.removeEdge("2", "3"));
 //graph.removeNode("2")
 console.log(graph.toString());
 console.log(graph.convertEdgesToLinks());
@@ -24,7 +24,7 @@ console.log(graph.convertEdgesToLinks());
 const contextMenu = new ContextMenu(graph, () => render());
 contextMenu.init();
 /**
- * Beginning of D3 logicß
+ * Beginning of D3 logic
  */
 const d3GraphSvg = d3
   .select("#d3Graph")
@@ -34,17 +34,26 @@ const d3GraphSvg = d3
 /**
  * Defining arrow head SVG
  */
-d3GraphSvg
-  .append("defs")
-  .append("marker")
-  .attr("id", "triangle") // ID to reference in links
-  .attr("viewBox", "0 0 10 10") // ViewBox for the triangle
-  .attr("refX", 10) // Position to align the triangle
-  .attr("refY", 5)
-  .attr("orient", "auto") // Auto-align the triangle with the path
-  .append("path")
-  .attr("d", "M 0 0 L 10 5 L 0 10 Z") // Simple triangle shape
-  .attr("fill", "#FFF"); // Color of the triangle
+addArrowSVGToD3(d3GraphSvg);
+
+/**
+ * Node configuration
+*/
+const nodes: Node[] = graph.getNodes();
+const d3NodesConfig = addNodeConfigToD3(nodes, d3GraphSvg);
+d3NodesConfig.on("contextmenu", (event: any, data: Node) => {
+    event.preventDefault();
+    console.log(event);
+    console.log(data);
+    contextMenu.setCurrentContextNode(data);
+    contextMenu.showContextMenu(event);
+});
+
+/**
+ * Link configuration
+ */
+const links = graph.convertEdgesToLinks();
+const d3LinksConfig = addLinkConfigToD3(links, d3GraphSvg)
 
 /**
  * Drag functions
