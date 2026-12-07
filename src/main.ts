@@ -21,9 +21,8 @@ console.log(graph.convertEdgesToLinks());
 console.log(graph.toString());
 console.log(graph.convertEdgesToLinks());
 
-const contextMenu = new ContextMenu(graph);
-contextMenu.init()
-contextMenu.setUpdateGraphCallback(updateGraph)
+const contextMenu = new ContextMenu(graph, () => render());
+contextMenu.init();
 /**
  * Beginning of D3 logic
  */
@@ -81,37 +80,22 @@ function dragended(event: any): void {
 }
 
 /**
- * Add drag behaviour
+ * Layers: links are drawn first so they sit underneath the nodes
  */
-d3NodesConfig.call(
-  d3
-    .drag<SVGGElement, Node>()
-    .on("start", dragstarted)
-    .on("drag", dragged)
-    .on("end", dragended)
-);
-/**
- * Updates D3 simulation
- */
-function updateGraph() {
-  const nodes = graph.getNodes();
-  const links = graph.convertEdgesToLinks();
+const linkLayer = d3GraphSvg.append("g").attr("stroke-opacity", 0.8);
+const nodeLayer = d3GraphSvg.append("g").attr("stroke-width", 1.5);
 
-  simulation.nodes(nodes);
-  (simulation.force("link") as d3.ForceLink<Node, Link>).links(links);
-  simulation.alpha(1).restart();
-}
-
-
+let d3LinksConfig = linkLayer.selectAll<SVGLineElement, any>("line");
+let d3NodesConfig = nodeLayer.selectAll<SVGGElement, Node>("g");
 
 /**
- * Simlation Config
+ * Simulation config (nodes and links are supplied by render())
  */
 const simulation = d3
-  .forceSimulation(nodes)
+  .forceSimulation<Node>()
   .force(
     "link",
-    d3.forceLink(links).id((nodeData) => (nodeData as Node).id)
+    d3.forceLink<Node, any>().id((nodeData) => nodeData.id)
   )
   .force("charge", d3.forceManyBody())
   .force("center", d3.forceCenter())
@@ -119,43 +103,88 @@ const simulation = d3
   .force("x", d3.forceX())
   .force("y", d3.forceY());
 
+/**
+ * Draws the current state of `graph`. Call it again whenever the graph changes.
+ */
+function render(): void {
+  const nodes = graph.getNodes();
+  const links: Link[] = graph.convertEdgesToLinks();
+
+  // Nodes are keyed by id so existing nodes keep their position across renders
+  d3NodesConfig = nodeLayer
+    .selectAll<SVGGElement, Node>("g")
+    .data(nodes, (nodeData: Node) => nodeData.id)
+    .join((enter) => {
+      const group = enter.append("g");
+      group
+        .append("circle")
+        .attr("r", 15)
+        .attr("stroke", (nodeData: Node) => nodeData.color)
+        .attr("fill", (nodeData: Node) => nodeData.color);
+      group
+        .append("text")
+        .attr("dy", "0.31em") // Center the text vertically
+        .attr("text-anchor", "middle") // Center the text horizontally
+        .text((nodeData: Node) => nodeData.id) // Display the node's ID
+        .attr("fill", "white")
+        .attr("font-size", "16px")
+        .attr("font-weight", "bold");
+      group.on("contextmenu", (event: MouseEvent, data: Node) => {
+        if (event.shiftKey) {
+          event.preventDefault();
+          contextMenu.setCurrentContextNode(data);
+          contextMenu.showContextMenu(event);
+        }
+      });
+      group.call(
+        d3
+          .drag<SVGGElement, Node>()
+          .on("start", dragstarted)
+          .on("drag", dragged)
+          .on("end", dragended)
+      );
+      return group;
+    });
+
+  d3LinksConfig = linkLayer
+    .selectAll<SVGLineElement, any>("line")
+    .data(links)
+    .join("line")
+    .attr("stroke-width", 5)
+    .attr("stroke", (linkData: Link) => linkData.color || "white")
+    .attr("marker-end", "url(#triangle)");
+
+  simulation.nodes(nodes);
+  simulation.force<d3.ForceLink<Node, any>>("link")?.links(links);
+  simulation.alpha(0.5).restart();
+}
+
+// Offsets a link endpoint by the node radius so arrows stop at the circle's edge
+const NODE_RADIUS = 15;
+function edgeOffset(linkData: any): { ox: number; oy: number } {
+  const dx = linkData.target.x - linkData.source.x;
+  const dy = linkData.target.y - linkData.source.y;
+  const distance = Math.sqrt(dx * dx + dy * dy) || 1; // avoid dividing by 0 when nodes overlap
+  return { ox: (dx / distance) * NODE_RADIUS, oy: (dy / distance) * NODE_RADIUS };
+}
+
 // Set the position attributes of links and nodes each time the simulation ticks.
 simulation.on("tick", () => {
   d3LinksConfig
-    .attr("x1", (linkData: any) => {
-      const dx = linkData.target.x - linkData.source.x;
-      const dy = linkData.target.y - linkData.source.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      const radius = 15; // Radius of the node circle
-      const offsetX = (dx / distance) * radius; // Adjust X by the radius
-      return linkData.source.x + offsetX; // Move the start point forward
-    })
-    .attr("y1", (linkData: any) => {
-      const dx = linkData.target.x - linkData.source.x;
-      const dy = linkData.target.y - linkData.source.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      const radius = 15; // Radius of the node circle
-      const offsetY = (dy / distance) * radius; // Adjust Y by the radius
-      return linkData.source.y + offsetY; // Move the start point forward
-    })
-    .attr("x2", (linkData: any) => {
-      const dx = linkData.target.x - linkData.source.x;
-      const dy = linkData.target.y - linkData.source.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      const radius = 15; // Radius of the node circle
-      const offsetX = (dx / distance) * radius; // Adjust X by the radius
-      return linkData.target.x - offsetX; // Move the endpoint back
-    })
-    .attr("y2", (linkData: any) => {
-      const dx = linkData.target.x - linkData.source.x;
-      const dy = linkData.target.y - linkData.source.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      const radius = 15; // Radius of the node circle
-      const offsetY = (dy / distance) * radius; // Adjust Y by the radius
-      return linkData.target.y - offsetY; // Move the endpoint back
-    });
+    .attr("x1", (linkData: any) => linkData.source.x + edgeOffset(linkData).ox)
+    .attr("y1", (linkData: any) => linkData.source.y + edgeOffset(linkData).oy)
+    .attr("x2", (linkData: any) => linkData.target.x - edgeOffset(linkData).ox)
+    .attr("y2", (linkData: any) => linkData.target.y - edgeOffset(linkData).oy);
   d3NodesConfig.attr(
     "transform",
     (nodeData: Node) => `translate(${nodeData.x}, ${nodeData.y})`
   );
 });
+
+// "Add Node" button at the top of the page adds an unconnected node
+document.getElementById("addNode")?.addEventListener("click", () => {
+  graph.createNode();
+  render();
+});
+
+render();
