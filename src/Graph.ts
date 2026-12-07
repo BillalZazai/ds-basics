@@ -42,6 +42,26 @@ export class Graph {
     }
   }
   /**
+   * Returns the smallest numeric id (as a string) not already used by a node
+   */
+  generateNodeId(): string {
+    let id = this.nodes.size + 1;
+    while (this.nodes.has(String(id))) {
+      id++;
+    }
+    return String(id);
+  }
+  /**
+   * Creates a node with a fresh id, adds it to the graph and returns it
+   * @param x optional starting x position (D3 picks one if omitted)
+   * @param y optional starting y position (D3 picks one if omitted)
+   */
+  createNode(x?: number, y?: number): Node {
+    const node: Node = { id: this.generateNodeId(), color: "#FF2ECC", size: 3, x, y };
+    this.addNode(node);
+    return node;
+  }
+  /**
    * removes node from graph
    * @param nodeId
    * @returns

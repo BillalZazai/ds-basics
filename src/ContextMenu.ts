@@ -1,36 +1,48 @@
 import type { Graph, Node } from "./Graph";
 interface ContextMenuOption {
   title: string;
-  action: Function;
+  action: (event: MouseEvent) => void;
 }
 export class ContextMenu {
   currentContextMenuNode: Node | null = null;
   contextMenuOptions: ContextMenuOption[] = [
     {
       title: "Add Node",
-      action: (element: any, data: any, index: number) => {
-        console.log("You clicked the add button!", element);
-        console.log("The data for this circle is: " + data);
-        console.log(this.currentContextMenuNode);
-        console.log(this.graph);
+      action: () => {
+        const parent = this.currentContextMenuNode;
+        if (parent) {
+          // Spawn the new node next to the one that was right-clicked and connect them
+          const newNode = this.graph.createNode(
+            (parent.x ?? 0) + 40,
+            (parent.y ?? 0) + 40
+          );
+          this.graph.addEdge(parent, newNode, Math.random() * 100, "white");
+          this.onGraphChange();
+        }
         this.hideContextMenu();
       },
     },
     {
       title: "Remove Node",
-      action: (element: any, data: any, index: number) => {
-        console.log("You have clicked the remove button!", element);
-        console.log("The data for this circle is: " + data);
-        console.log(this.currentContextMenuNode);
-        console.log(this.graph);
+      action: () => {
+        const node = this.currentContextMenuNode;
+        if (node && this.graph.removeNode(node.id)) {
+          this.onGraphChange();
+        }
         this.hideContextMenu();
       },
     },
   ];
   graph: Graph;
+  onGraphChange: () => void;
 
-  constructor(graph: Graph) {
+  /**
+   * @param graph the graph the menu actions modify
+   * @param onGraphChange called after an action changes the graph, so the UI can redraw
+   */
+  constructor(graph: Graph, onGraphChange: () => void) {
     this.graph = graph;
+    this.onGraphChange = onGraphChange;
   }
   resetCurrentContextNode() {
     this.currentContextMenuNode = null;
@@ -40,7 +52,7 @@ export class ContextMenu {
   }
 
   generateContextMenuHTMLList(): HTMLElement[] {
-    return this.contextMenuOptions.map((contextMenuElement: any) => {
+    return this.contextMenuOptions.map((contextMenuElement: ContextMenuOption) => {
       const listElement: HTMLElement = document.createElement("li");
       listElement.innerHTML = `<button class='w-full px-4 py-2 text-left hover:bg-gray-200' >${contextMenuElement.title}</button>`;
       listElement.addEventListener("click", contextMenuElement.action);
@@ -49,8 +61,6 @@ export class ContextMenu {
   }
 
   showContextMenu(event: MouseEvent) {
-    const { clientX, clientY } = event;
-    console.log(clientX, clientY);
     const contextMenu = document.getElementById("context-menu");
     if (contextMenu) {
       contextMenu.style.left = `${event.clientX}px`;
@@ -64,7 +74,6 @@ export class ContextMenu {
     if (contextMenu) {
       contextMenu.style.display = "none";
       this.resetCurrentContextNode();
-      //contextMenu.currentNode = null;
     }
   }
   init() {
